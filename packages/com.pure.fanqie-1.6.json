@@ -1,0 +1,78 @@
+{
+ "id": "com.pure.fanqie",
+ "name": "番茄净化 Pure",
+ "version": "1.6",
+ "author": "ddq1999",
+ "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 底栏结构探测）",
+ "section": "Apps",
+ "app": "com.dragon.read",
+ "prefs": [
+  {
+   "default": true,
+   "key": "splash",
+   "kind": "switch",
+   "title": "去开屏广告"
+  },
+  {
+   "default": true,
+   "key": "reader",
+   "kind": "switch",
+   "title": "去阅读页广告"
+  },
+  {
+   "default": true,
+   "key": "popup",
+   "kind": "switch",
+   "title": "去弹窗广告"
+  },
+  {
+   "default": true,
+   "key": "video",
+   "kind": "switch",
+   "title": "去视频贴片广告"
+  },
+  {
+   "default": true,
+   "key": "entrance",
+   "kind": "switch",
+   "title": "隐藏广告入口"
+  },
+  {
+   "default": true,
+   "key": "earn",
+   "kind": "switch",
+   "title": "隐藏赚钱悬浮挂件"
+  },
+  {
+   "default": true,
+   "key": "coin",
+   "kind": "switch",
+   "title": "隐藏得金币按钮"
+  },
+  {
+   "default": true,
+   "key": "redpacket",
+   "kind": "switch",
+   "title": "屏蔽短剧红包弹窗"
+  },
+  {
+   "default": true,
+   "key": "postbtn",
+   "kind": "switch",
+   "title": "隐藏发帖按钮"
+  },
+  {
+   "default": true,
+   "key": "dramaHD",
+   "kind": "switch",
+   "title": "短剧高清保持"
+  },
+  {
+   "default": true,
+   "key": "tabProbe",
+   "kind": "switch",
+   "title": "底栏结构探测日志(调试用)"
+  }
+ ],
+ "script": "// 番茄净化 Pure v1.6\n// 保留原版去广告/去悬浮球/去发帖功能 + 新增7.5.1底栏结构探测（用于下一步精准隐藏底部福利与短剧）\nlog(\"FanqiePure v1.6 start\");\n\nfunction block(key, clsName, sel, val) {\n  try {\n    if (pref(key)) always(clsName, sel, val);\n  } catch (e) {\n    log(\"block err\", clsName, sel, String(e));\n  }\n}\n\n// 1. 去开屏广告\nblock(\"splash\", \"BDASplashBaseView\", \"show\", 0);\ntry {\n  hook(\"BDASplashControllerView\", \"splashViewReadyToShow\", (self, orig) => {\n    if (!pref(\"splash\")) return orig(self);\n    try { self.splashViewShowFinishedAnimation_(self.splashView()); } catch (e) {}\n  });\n} catch (e) { log(\"splash hook err\", String(e)); }\n\n// 2. 去阅读页广告\nblock(\"reader\", \"BDReaderViewController\", \"tryGetInsertedVC:fromPageContext:toPageContext:\", 0);\nblock(\"reader\", \"SSAdTopViewManager\", \"isAdFreeByVip\", 1);\nblock(\"reader\", \"SSAdTopViewManager\", \"shouldShowTopView\", 0);\n\n// 3. 去弹窗广告\nblock(\"popup\", \"SSAdReaderAlertManager\", \"isAdFreeByVip\", 1);\nblock(\"popup\", \"SSAdReaderAlertManager\", \"shouldShowWithCurPageContext:targetPageContext:\", 0);\n\n// 4. 去视频贴片广告\nblock(\"video\", \"SSAdVideoPatchAdapterImpl\", \"isAdFreeByVip\", 1);\nblock(\"video\", \"SSAdVideoPatchAdapterImpl\", \"showVideoPatchAdViewIfNeed\", 0);\n\n// 5. 隐藏阅读器广告入口\nfor (const cn of [\"SSAdReaderCommonEntranceView\", \"SSAdReaderCommonNewEntranceView\"]) {\n  try {\n    hook(cn, \"initWithFrame:\", (self, orig, frame) => {\n      const r = orig(self, frame);\n      if (pref(\"entrance\") && r) r.setHidden_(1);\n      return r;\n    });\n  } catch (e) { log(\"entrance hook err\", cn, String(e)); }\n}\n\n// 6. 隐藏赚钱悬浮挂件\nblock(\"earn\", \"SSWelfareGoldCoinPendantView\", \"showInView:topMargin:bottomMargin:horizontalMargin:originCenter:\", 0);\nblock(\"earn\", \"SSWelfareCircleGoldCoinBoxView\", \"showInView:\", 0);\nblock(\"earn\", \"SSWelfareGlobalPendantManager\", \"tryShowPendant\", 0);\nblock(\"earn\", \"SSWelfareGlobalPendantManager\", \"addHoverView\", 0);\nblock(\"earn\", \"SSWelfareGlobalPendantManager\", \"triggerKmpPendantIfNeededWithAttachView:\", 0);\nblock(\"earn\", \"SSWelfareShortVideoPendantManager\", \"tryShowPendant\", 0);\nblock(\"earn\", \"SSWelfareShortVideoPendantManager\", \"addHoverView\", 0);\n\n// 7. 屏蔽短剧红包弹窗\nblock(\"redpacket\", \"SSWelfareRedPacketPopupAdapter\", \"showBigRedPacketWithParams:model:flowContext:completion:\", 0);\nblock(\"redpacket\", \"SSWelfareRedPacketPopupAdapter\", \"redPacketViewShow:showType:\", 0);\nblock(\"redpacket\", \"BDUGWelfareRedPacketManager\", \"showBigRedPacketWithModel:showBlock:completion:\", 0);\n\n// 8. 隐藏阅读器顶部得金币按钮\ntry {\n  hook(\"FQReaderTopView\", \"configInsertObjs\", (self, orig) => {\n    orig(self);\n    if (!pref(\"coin\")) return;\n    try {\n      const objs = self.insertObjs();\n      if (!objs) return;\n      const kept = objs.filter(o => {\n        const n = String(o.class());\n        return !n.includes(\"CoinBtn\") && !n.includes(\"AdGoldView\");\n      });\n      if (kept.length !== objs.length) self.setInsertObjs_(kept);\n    } catch (e) {}\n  });\n  hook(\"SSReaderTopViewCoinBtnInsertObject\", \"getInsertViewSize\", (self, orig) => {\n    if (pref(\"coin\")) return [0, 0];\n    return orig(self);\n  });\n} catch (e) { log(\"coin hook err\", String(e)); }\n\n// 9. 短剧高清保持\nblock(\"dramaHD\", \"FQVShortVideoSettingManager\", \"canUseHistoryResolution\", 1);\nblock(\"dramaHD\", \"FQVShortVideoSettingManager\", \"cleanExpiredResolutionRecords\", 0);\nblock(\"dramaHD\", \"FQVShortVideoSettingManager\", \"addSeriesIdToSetForResetResolution:\", 0);\nblock(\"dramaHD\", \"+FQVShortVideoABTestHelper\", \"enableResolutionGlobalHistory\", 1);\n\n// 10. 隐藏书城发帖按钮\nblock(\"postbtn\", \"+SSCommunityABTestHelper\", \"enableNewPostBookstoreEntranceV717\", 0);\nblock(\"postbtn\", \"SSBookStoreConfigAdapter\", \"solidifyBookstorePostEntrance\", 0);\ntry {\n  hook(\"SSBookStoreNestedTabView\", \"showPublishButtonViewIfNeeded\", (self, orig) => {\n    if (pref(\"postbtn\")) return;\n    orig(self);\n  });\n  hook(\"SSBookStoreNestedTabView\", \"showCommunityPublishView\", (self, orig) => {\n    if (pref(\"postbtn\")) return;\n    orig(self);\n  });\n} catch (e) {}\n\nfunction sweepPost() {\n  if (!pref(\"postbtn\")) return;\n  for (const cn of [\"SSCommunityPublishButton\", \"SSCTCommunityPublishButton\", \"SSCommunityPublishGuideView\"]) {\n    try {\n      const vs = views(cn) || [];\n      for (const v of vs) {\n        try { v.setHidden_(1); v.removeFromSuperview(); } catch (e) {}\n      }\n    } catch (e) {}\n  }\n}\nsweepPost();\nafter(2, sweepPost);\n\n// 11. 底栏结构只读探测（日志前缀 [TabProbe]）\nfunction fmtRect(v) {\n  try {\n    const f = v.frame();\n    if (Array.isArray(f) && f.length === 4) {\n      return \"[\" + f.map(n => Math.round(n)).join(\",\") + \"]\";\n    }\n  } catch (e) {}\n  return \"\";\n}\n\nfunction probeTabs() {\n  if (!pref(\"tabProbe\")) return;\n  try {\n    const tbs = views(\"UITabBar\") || [];\n    log(\"[TabProbe] UITabBar count=\", tbs.length);\n    for (const tb of tbs) {\n      try {\n        const subs = tb.subviews() || [];\n        const info = subs.map(s => String(s.class()) + fmtRect(s)).join(\" | \");\n        log(\"[TabProbe] TB:\", String(tb.class()) + fmtRect(tb), \"subs:\", info);\n      } catch (e) {}\n    }\n\n    const keys = [\"福利\", \"短剧\", \"剧场\", \"书城\", \"书架\", \"分类\", \"我的\", \"听书\", \"赚钱\"];\n    const lbs = views(\"UILabel\") || [];\n    log(\"[TabProbe] UILabel total=\", lbs.length);\n    const barDumped = new Set();\n\n    for (const lb of lbs) {\n      try {\n        const t = String(lb.text() || \"\").trim();\n        if (!keys.includes(t)) continue;\n        let chain = [String(lb.class()) + fmtRect(lb)];\n        let cur = lb;\n        for (let i = 0; i < 6; i++) {\n          try { cur = cur.superview(); } catch (e) { break; }\n          if (!cur) break;\n          const cname = String(cur.class());\n          const rect = fmtRect(cur);\n          let tag = cname + rect;\n          try {\n            const nr = cur.nextResponder();\n            if (nr) {\n              const nrc = String(nr.class());\n              if (nrc.includes(\"Controller\")) tag += \"(\" + nrc + \")\";\n            }\n          } catch (e) {}\n          chain.push(tag);\n\n          // 如果这层宽度接近屏幕宽且高度<=120，大概率就是底栏容器，把它的直接子视图也打印出来\n          try {\n            const f = cur.frame();\n            if (Array.isArray(f) && f[2] >= (device.width || 320) * 0.8 && f[3] > 30 && f[3] <= 120 && !barDumped.has(cname + rect)) {\n              barDumped.add(cname + rect);\n              const subs = cur.subviews() || [];\n              log(\"[TabProbe] BarSubs\", cname + rect, \"=>\", subs.map(s => String(s.class()) + fmtRect(s)).join(\" | \"));\n            }\n          } catch (e) {}\n        }\n        log(\"[TabProbe] Label[\" + t + \"]:\", chain.join(\" -> \"));\n      } catch (e) {}\n    }\n  } catch (e) {\n    log(\"[TabProbe] err:\", String(e));\n  }\n}\n\nafter(3, probeTabs);\nlog(\"FanqiePure v1.6 ready\");\n"
+}
