@@ -6,14 +6,13 @@
   {
    "id": "com.pure.fanqie",
    "name": "番茄净化 Pure",
-   "version": "1.7.1",
+   "version": "1.7.2",
    "author": "ddq1999",
    "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 极速隐藏底部福利与短剧并居中重排）",
    "section": "Apps",
    "app": "com.dragon.read",
-   "icon": "icons/com.pure.fanqie.png",
-   "file": "packages/com.pure.fanqie-1.7.1.json",
-   "sha256": "01b87f315efd96d394be2cc2f2df6629b26f080e95a1aeabe54727b4d41d2787"
+   "file": "packages/com.pure.fanqie-1.7.2.json",
+   "sha256": "55616d1a8e13b500cf4903c5b0344e0d6600e17f6c88cf820fbfa7160d6f6cf3"
   }
  ]
 }
