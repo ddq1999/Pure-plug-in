@@ -1,12 +1,24 @@
 {
   "id": "com.pure.fanqie",
   "name": "番茄净化 Pure",
-  "version": "1.6.1",
+  "version": "1.7",
   "author": "ddq1999",
-  "description": "番茄小说 7.5.1 明文净化版（修复Hook报错 + 增强底栏探测）",
+  "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 隐藏底部福利与短剧并居中重排）",
   "section": "Apps",
   "app": "com.dragon.read",
   "prefs": [
+    {
+      "default": true,
+      "key": "hideWelfare",
+      "kind": "switch",
+      "title": "隐藏底部「福利」板块"
+    },
+    {
+      "default": true,
+      "key": "hideDrama",
+      "kind": "switch",
+      "title": "隐藏底部「短剧」板块及浮窗"
+    },
     {
       "default": true,
       "key": "splash",
@@ -66,12 +78,6 @@
       "key": "dramaHD",
       "kind": "switch",
       "title": "短剧高清保持"
-    },
-    {
-      "default": true,
-      "key": "tabProbe",
-      "kind": "switch",
-      "title": "底栏结构探测日志(调试用)"
     }
   ]
 }
