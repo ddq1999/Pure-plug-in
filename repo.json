@@ -5,13 +5,13 @@
   {
    "id": "com.pure.fanqie",
    "name": "番茄净化 Pure",
-   "version": "1.6.1",
+   "version": "1.7",
    "author": "ddq1999",
-   "description": "番茄小说 7.5.1 明文净化版（修复Hook报错 + 增强底栏探测）",
+   "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 隐藏底部福利与短剧并居中重排）",
    "section": "Apps",
    "app": "com.dragon.read",
-   "file": "packages/com.pure.fanqie-1.6.1.json",
-   "sha256": "537b65fcfe8538879d84f2cb354f64768caacca13e9d1747097d29c4a87c9cfc"
+   "file": "packages/com.pure.fanqie-1.7.json",
+   "sha256": "40692e14a12e45dd92d4525c9182a82c8c87bf1c484c1b172a970e9b50274d58"
   }
  ]
 }
