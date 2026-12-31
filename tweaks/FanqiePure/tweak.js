@@ -1,6 +1,6 @@
-// 番茄净化 Pure v1.6
-// 保留原版去广告/去悬浮球/去发帖功能 + 新增7.5.1底栏结构探测（用于下一步精准隐藏底部福利与短剧）
-log("FanqiePure v1.6 start");
+// 番茄净化 Pure v1.6.1
+// 修复原版 initWithFrame: 传参报错 + 增强7.5.1底栏视图/VC结构探测
+log("FanqiePure v1.6.1 start");
 
 function block(key, clsName, sel, val) {
   try {
@@ -14,10 +14,10 @@ function block(key, clsName, sel, val) {
 block("splash", "BDASplashBaseView", "show", 0);
 try {
   hook("BDASplashControllerView", "splashViewReadyToShow", (self, orig) => {
-    if (!pref("splash")) return orig(self);
+    if (!pref("splash")) return orig();
     try { self.splashViewShowFinishedAnimation_(self.splashView()); } catch (e) {}
   });
-} catch (e) { log("splash hook err", String(e)); }
+} catch (e) {}
 
 // 2. 去阅读页广告
 block("reader", "BDReaderViewController", "tryGetInsertedVC:fromPageContext:toPageContext:", 0);
@@ -32,15 +32,16 @@ block("popup", "SSAdReaderAlertManager", "shouldShowWithCurPageContext:targetPag
 block("video", "SSAdVideoPatchAdapterImpl", "isAdFreeByVip", 1);
 block("video", "SSAdVideoPatchAdapterImpl", "showVideoPatchAdViewIfNeed", 0);
 
-// 5. 隐藏阅读器广告入口
+// 5. 隐藏阅读器广告入口（改用无参 orig() 修复 CGRect 报错）
 for (const cn of ["SSAdReaderCommonEntranceView", "SSAdReaderCommonNewEntranceView"]) {
   try {
-    hook(cn, "initWithFrame:", (self, orig, frame) => {
-      const r = orig(self, frame);
-      if (pref("entrance") && r) r.setHidden_(1);
-      return r;
+    hook(cn, "didMoveToWindow", (self, orig) => {
+      orig();
+      if (pref("entrance")) {
+        try { self.setHidden_(1); } catch (e) {}
+      }
     });
-  } catch (e) { log("entrance hook err", cn, String(e)); }
+  } catch (e) {}
 }
 
 // 6. 隐藏赚钱悬浮挂件
@@ -59,24 +60,11 @@ block("redpacket", "BDUGWelfareRedPacketManager", "showBigRedPacketWithModel:sho
 
 // 8. 隐藏阅读器顶部得金币按钮
 try {
-  hook("FQReaderTopView", "configInsertObjs", (self, orig) => {
-    orig(self);
-    if (!pref("coin")) return;
-    try {
-      const objs = self.insertObjs();
-      if (!objs) return;
-      const kept = objs.filter(o => {
-        const n = String(o.class());
-        return !n.includes("CoinBtn") && !n.includes("AdGoldView");
-      });
-      if (kept.length !== objs.length) self.setInsertObjs_(kept);
-    } catch (e) {}
-  });
   hook("SSReaderTopViewCoinBtnInsertObject", "getInsertViewSize", (self, orig) => {
     if (pref("coin")) return [0, 0];
-    return orig(self);
+    return orig();
   });
-} catch (e) { log("coin hook err", String(e)); }
+} catch (e) {}
 
 // 9. 短剧高清保持
 block("dramaHD", "FQVShortVideoSettingManager", "canUseHistoryResolution", 1);
@@ -90,11 +78,11 @@ block("postbtn", "SSBookStoreConfigAdapter", "solidifyBookstorePostEntrance", 0)
 try {
   hook("SSBookStoreNestedTabView", "showPublishButtonViewIfNeeded", (self, orig) => {
     if (pref("postbtn")) return;
-    orig(self);
+    orig();
   });
   hook("SSBookStoreNestedTabView", "showCommunityPublishView", (self, orig) => {
     if (pref("postbtn")) return;
-    orig(self);
+    orig();
   });
 } catch (e) {}
 
@@ -112,73 +100,94 @@ function sweepPost() {
 sweepPost();
 after(2, sweepPost);
 
-// 11. 底栏结构只读探测（日志前缀 [TabProbe]）
-function fmtRect(v) {
+// 11. 增强版底栏探测：同时扫描 rootViewController 树 + 屏幕底部140pt所有视图
+function cname(o) {
+  try { return o ? String(o.class()) : "null"; } catch (e) { return "?"; }
+}
+function rectOf(v) {
   try {
     const f = v.frame();
-    if (Array.isArray(f) && f.length === 4) {
-      return "[" + f.map(n => Math.round(n)).join(",") + "]";
+    if (Array.isArray(f) && f.length === 4) return f.map(n => Math.round(n));
+  } catch (e) {}
+  return null;
+}
+function dumpVC(vc, depth) {
+  if (!vc || depth > 4) return;
+  const pad = "  ".repeat(depth);
+  let title = "";
+  try { const t = vc.title(); if (t) title = " title=" + String(t); } catch (e) {}
+  try {
+    const ti = vc.tabBarItem();
+    if (ti) {
+      const tt = ti.title();
+      if (tt) title += " tab=" + String(tt);
     }
   } catch (e) {}
+  log("[TabProbe] VC" + pad + cname(vc) + title);
+  try {
+    const kids = vc.childViewControllers() || [];
+    for (let i = 0; i < Math.min(kids.length, 10); i++) dumpVC(kids[i], depth + 1);
+  } catch (e) {}
+  try {
+    const pv = vc.presentedViewController();
+    if (pv) { log("[TabProbe] VC" + pad + "presented:"); dumpVC(pv, depth + 1); }
+  } catch (e) {}
+}
+
+function getLabelText(v) {
+  try { const t = v.text(); if (t) return String(t).trim(); } catch (e) {}
+  try { const t = v.currentTitle(); if (t) return String(t).trim(); } catch (e) {}
+  try { const t = v.accessibilityLabel(); if (t) return String(t).trim(); } catch (e) {}
   return "";
 }
 
-function probeTabs() {
+function walkBottom(v, winH, absY, depth, out) {
+  if (!v || depth > 10 || out.length >= 60) return;
+  try { if (v.isHidden && v.isHidden()) return; } catch (e) {}
+  const f = rectOf(v);
+  if (!f) return;
+  const ny = absY + f[1];
+  const cn = cname(v);
+  const txt = getLabelText(v);
+  // 处于屏幕底部 140pt 区域内
+  if (ny >= winH - 140 && f[2] > 0 && f[3] > 0) {
+    out.push("d" + depth + " " + cn + "[" + f[0] + "," + ny + "," + f[2] + "," + f[3] + "]" + (txt ? "{" + txt.slice(0, 12) + "}" : ""));
+  }
+  try {
+    const subs = v.subviews() || [];
+    for (let i = 0; i < subs.length; i++) {
+      walkBottom(subs[i], winH, ny, depth + 1, out);
+    }
+  } catch (e) {}
+}
+
+function probeTabs(tag) {
   if (!pref("tabProbe")) return;
   try {
-    const tbs = views("UITabBar") || [];
-    log("[TabProbe] UITabBar count=", tbs.length);
-    for (const tb of tbs) {
+    const W = device.width || 440;
+    const H = device.height || 956;
+    const ws = views("UIWindow") || [];
+    log("[TabProbe:" + tag + "] screen=" + W + "x" + H + " windows=" + ws.length);
+    for (let wi = 0; wi < ws.length; wi++) {
+      const w = ws[wi];
+      const wf = rectOf(w) || [0, 0, W, H];
+      log("[TabProbe:" + tag + "] Win#" + wi + " " + cname(w) + JSON.stringify(wf));
       try {
-        const subs = tb.subviews() || [];
-        const info = subs.map(s => String(s.class()) + fmtRect(s)).join(" | ");
-        log("[TabProbe] TB:", String(tb.class()) + fmtRect(tb), "subs:", info);
+        const rvc = w.rootViewController();
+        if (rvc) dumpVC(rvc, 0);
       } catch (e) {}
-    }
-
-    const keys = ["福利", "短剧", "剧场", "书城", "书架", "分类", "我的", "听书", "赚钱"];
-    const lbs = views("UILabel") || [];
-    log("[TabProbe] UILabel total=", lbs.length);
-    const barDumped = new Set();
-
-    for (const lb of lbs) {
-      try {
-        const t = String(lb.text() || "").trim();
-        if (!keys.includes(t)) continue;
-        let chain = [String(lb.class()) + fmtRect(lb)];
-        let cur = lb;
-        for (let i = 0; i < 6; i++) {
-          try { cur = cur.superview(); } catch (e) { break; }
-          if (!cur) break;
-          const cname = String(cur.class());
-          const rect = fmtRect(cur);
-          let tag = cname + rect;
-          try {
-            const nr = cur.nextResponder();
-            if (nr) {
-              const nrc = String(nr.class());
-              if (nrc.includes("Controller")) tag += "(" + nrc + ")";
-            }
-          } catch (e) {}
-          chain.push(tag);
-
-          // 如果这层宽度接近屏幕宽且高度<=120，大概率就是底栏容器，把它的直接子视图也打印出来
-          try {
-            const f = cur.frame();
-            if (Array.isArray(f) && f[2] >= (device.width || 320) * 0.8 && f[3] > 30 && f[3] <= 120 && !barDumped.has(cname + rect)) {
-              barDumped.add(cname + rect);
-              const subs = cur.subviews() || [];
-              log("[TabProbe] BarSubs", cname + rect, "=>", subs.map(s => String(s.class()) + fmtRect(s)).join(" | "));
-            }
-          } catch (e) {}
-        }
-        log("[TabProbe] Label[" + t + "]:", chain.join(" -> "));
-      } catch (e) {}
+      const lines = [];
+      walkBottom(w, wf[3] || H, 0, 0, lines);
+      log("[TabProbe:" + tag + "] Win#" + wi + " bottomViews=" + lines.length);
+      for (let i = 0; i < lines.length; i++) {
+        log("[TabProbe:" + tag + "]  " + lines[i]);
+      }
     }
   } catch (e) {
-    log("[TabProbe] err:", String(e));
+    log("[TabProbe:" + tag + "] err:", String(e));
   }
 }
 
-after(3, probeTabs);
-log("FanqiePure v1.6 ready");
+after(4, () => probeTabs("4s"));
+after(10, () => probeTabs("10s"));
+log("FanqiePure v1.6.1 ready");
