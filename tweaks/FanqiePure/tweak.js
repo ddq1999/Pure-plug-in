@@ -1,6 +1,6 @@
-// 番茄净化 Pure v1.7
-// 适配番茄小说 7.5.1：完整去广告/去挂件/去发帖 + 新增「隐藏底部福利」「隐藏底部短剧」自动居中重排
-log("FanqiePure v1.7 start");
+// 番茄净化 Pure v1.7.1
+// 适配番茄小说 7.5.1：完整去广告/去挂件/去发帖 + 隐藏底部福利与短剧居中重排（提速版，挂载即生效）
+log("FanqiePure v1.7.1 start");
 
 const switches = {};
 function addAlways(key, clsName, sel, val) {
@@ -165,9 +165,7 @@ function loadTabMeta() {
       log("TabMeta:", meta.map(m => m.idx + ":" + (m.title || m.vcClass)).join(", "));
       return cachedTabMeta;
     }
-  } catch (e) {
-    log("loadTabMeta err:", String(e));
-  }
+  } catch (e) {}
   return null;
 }
 
@@ -203,7 +201,6 @@ function relayoutTabBar(tb) {
     const { buttons, container } = collectTabButtons(tb);
     if (!buttons.length) return;
 
-    // 按 tag（1000..1004）排序，保持稳定索引映射
     const items = buttons.map((btn, i) => {
       let tag = 0;
       try { tag = Number(btn.tag()) || 0; } catch (e) {}
@@ -245,7 +242,6 @@ function relayoutTabBar(tb) {
       if (Array.isArray(cf) && cf[2] > 100) barW = cf[2];
     } catch (e) {}
 
-    // 保留按钮原宽度，在均分槽位内水平居中，确保文字和角标像素级居中不偏移
     const slotW = barW / visible.length;
     for (let k = 0; k < visible.length; k++) {
       const it = visible[k];
@@ -281,15 +277,37 @@ function applyAllTabBars() {
   sweepDramaFloat();
 }
 
+// 提速：Hook SSTabBar 挂载与布局 + SSTabBarTextButton 加入父视图时立即触发，不再苦等定时扫描
 try {
   if (cls("SSTabBar")) {
+    hook("SSTabBar", "didMoveToWindow", (self, orig) => {
+      orig();
+      relayoutTabBar(self);
+      after(0.02, () => relayoutTabBar(self));
+    });
     hook("SSTabBar", "layoutSubviews", (self, orig) => {
       orig();
       relayoutTabBar(self);
-      after(0.05, () => relayoutTabBar(self));
+      after(0.02, () => relayoutTabBar(self));
     });
   }
 } catch (e) { log("SSTabBar hook err:", String(e)); }
+
+let pendingBtnRelayout = false;
+try {
+  if (cls("SSTabBarTextButton")) {
+    hook("SSTabBarTextButton", "didMoveToSuperview", (self, orig) => {
+      orig();
+      if (!pendingBtnRelayout) {
+        pendingBtnRelayout = true;
+        after(0.02, () => {
+          pendingBtnRelayout = false;
+          applyAllTabBars();
+        });
+      }
+    });
+  }
+} catch (e) {}
 
 try {
   if (cls("SSShortVideoPlayIndicatorView")) {
@@ -305,9 +323,10 @@ try {
 syncSwitches();
 sweepPost();
 applyAllTabBars();
-after(0.5, applyAllTabBars);
-after(1.5, () => { sweepPost(); applyAllTabBars(); });
-after(3.5, applyAllTabBars);
+after(0.1, applyAllTabBars);
+after(0.3, () => { sweepPost(); applyAllTabBars(); });
+after(0.8, applyAllTabBars);
+after(2.0, () => { sweepPost(); applyAllTabBars(); });
 
 onPrefs(() => {
   syncSwitches();
@@ -315,4 +334,4 @@ onPrefs(() => {
   applyAllTabBars();
 });
 
-log("FanqiePure v1.7 ready");
+log("FanqiePure v1.7.1 ready");
