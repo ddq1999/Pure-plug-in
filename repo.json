@@ -1,17 +1,19 @@
 {
  "name": "Pure Plug-in",
  "description": "自用 jinsb 明文净化插件源",
+ "icon": "icon.png",
  "packages": [
   {
    "id": "com.pure.fanqie",
    "name": "番茄净化 Pure",
-   "version": "1.7",
+   "version": "1.7.1",
    "author": "ddq1999",
-   "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 隐藏底部福利与短剧并居中重排）",
+   "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 极速隐藏底部福利与短剧并居中重排）",
    "section": "Apps",
    "app": "com.dragon.read",
-   "file": "packages/com.pure.fanqie-1.7.json",
-   "sha256": "40692e14a12e45dd92d4525c9182a82c8c87bf1c484c1b172a970e9b50274d58"
+   "icon": "icons/com.pure.fanqie.png",
+   "file": "packages/com.pure.fanqie-1.7.1.json",
+   "sha256": "01b87f315efd96d394be2cc2f2df6629b26f080e95a1aeabe54727b4d41d2787"
   }
  ]
 }
