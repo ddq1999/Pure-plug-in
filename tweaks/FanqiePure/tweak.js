@@ -1,89 +1,111 @@
-// 番茄净化 Pure v1.6.1
-// 修复原版 initWithFrame: 传参报错 + 增强7.5.1底栏视图/VC结构探测
-log("FanqiePure v1.6.1 start");
+// 番茄净化 Pure v1.7
+// 适配番茄小说 7.5.1：完整去广告/去挂件/去发帖 + 新增「隐藏底部福利」「隐藏底部短剧」自动居中重排
+log("FanqiePure v1.7 start");
 
-function block(key, clsName, sel, val) {
+const switches = {};
+function addAlways(key, clsName, sel, val) {
   try {
-    if (pref(key)) always(clsName, sel, val);
+    const plain = clsName.startsWith("+") ? clsName.slice(1) : clsName;
+    if (!cls(plain)) return;
+    const turn = always(clsName, sel, val);
+    if (typeof turn === "function") {
+      if (!switches[key]) switches[key] = [];
+      switches[key].push(turn);
+    }
   } catch (e) {
-    log("block err", clsName, sel, String(e));
+    log("always err", clsName, sel, String(e));
+  }
+}
+
+function syncSwitches() {
+  for (const key in switches) {
+    const on = !!pref(key);
+    for (const turn of switches[key]) {
+      try { turn(on); } catch (e) {}
+    }
   }
 }
 
 // 1. 去开屏广告
-block("splash", "BDASplashBaseView", "show", 0);
+addAlways("splash", "BDASplashBaseView", "show", 0);
 try {
-  hook("BDASplashControllerView", "splashViewReadyToShow", (self, orig) => {
-    if (!pref("splash")) return orig();
-    try { self.splashViewShowFinishedAnimation_(self.splashView()); } catch (e) {}
-  });
+  if (cls("BDASplashControllerView")) {
+    hook("BDASplashControllerView", "splashViewReadyToShow", (self, orig) => {
+      if (!pref("splash")) return orig();
+      try { self.splashViewShowFinishedAnimation_(self.splashView()); } catch (e) {}
+    });
+  }
 } catch (e) {}
 
 // 2. 去阅读页广告
-block("reader", "BDReaderViewController", "tryGetInsertedVC:fromPageContext:toPageContext:", 0);
-block("reader", "SSAdTopViewManager", "isAdFreeByVip", 1);
-block("reader", "SSAdTopViewManager", "shouldShowTopView", 0);
+addAlways("reader", "BDReaderViewController", "tryGetInsertedVC:fromPageContext:toPageContext:", 0);
 
 // 3. 去弹窗广告
-block("popup", "SSAdReaderAlertManager", "isAdFreeByVip", 1);
-block("popup", "SSAdReaderAlertManager", "shouldShowWithCurPageContext:targetPageContext:", 0);
+addAlways("popup", "SSAdReaderAlertManager", "isAdFreeByVip", 1);
+addAlways("popup", "SSAdReaderAlertManager", "shouldShowWithCurPageContext:targetPageContext:", 0);
 
 // 4. 去视频贴片广告
-block("video", "SSAdVideoPatchAdapterImpl", "isAdFreeByVip", 1);
-block("video", "SSAdVideoPatchAdapterImpl", "showVideoPatchAdViewIfNeed", 0);
+addAlways("video", "SSAdVideoPatchAdapterImpl", "isAdFreeByVip", 1);
+addAlways("video", "SSAdVideoPatchAdapterImpl", "showVideoPatchAdViewIfNeed", 0);
 
-// 5. 隐藏阅读器广告入口（改用无参 orig() 修复 CGRect 报错）
+// 5. 隐藏阅读器广告入口
 for (const cn of ["SSAdReaderCommonEntranceView", "SSAdReaderCommonNewEntranceView"]) {
   try {
-    hook(cn, "didMoveToWindow", (self, orig) => {
-      orig();
-      if (pref("entrance")) {
-        try { self.setHidden_(1); } catch (e) {}
-      }
-    });
+    if (cls(cn)) {
+      hook(cn, "didMoveToWindow", (self, orig) => {
+        orig();
+        if (pref("entrance")) {
+          try { self.setHidden_(1); } catch (e) {}
+        }
+      });
+    }
   } catch (e) {}
 }
 
 // 6. 隐藏赚钱悬浮挂件
-block("earn", "SSWelfareGoldCoinPendantView", "showInView:topMargin:bottomMargin:horizontalMargin:originCenter:", 0);
-block("earn", "SSWelfareCircleGoldCoinBoxView", "showInView:", 0);
-block("earn", "SSWelfareGlobalPendantManager", "tryShowPendant", 0);
-block("earn", "SSWelfareGlobalPendantManager", "addHoverView", 0);
-block("earn", "SSWelfareGlobalPendantManager", "triggerKmpPendantIfNeededWithAttachView:", 0);
-block("earn", "SSWelfareShortVideoPendantManager", "tryShowPendant", 0);
-block("earn", "SSWelfareShortVideoPendantManager", "addHoverView", 0);
+addAlways("earn", "SSWelfareGoldCoinPendantView", "showInView:topMargin:bottomMargin:horizontalMargin:originCenter:", 0);
+addAlways("earn", "SSWelfareCircleGoldCoinBoxView", "showInView:", 0);
+addAlways("earn", "SSWelfareGlobalPendantManager", "tryShowPendant", 0);
+addAlways("earn", "SSWelfareGlobalPendantManager", "addHoverView", 0);
+addAlways("earn", "SSWelfareGlobalPendantManager", "triggerKmpPendantIfNeededWithAttachView:", 0);
+addAlways("earn", "SSWelfareShortVideoPendantManager", "tryShowPendant", 0);
+addAlways("earn", "SSWelfareShortVideoPendantManager", "addHoverView", 0);
 
 // 7. 屏蔽短剧红包弹窗
-block("redpacket", "SSWelfareRedPacketPopupAdapter", "showBigRedPacketWithParams:model:flowContext:completion:", 0);
-block("redpacket", "SSWelfareRedPacketPopupAdapter", "redPacketViewShow:showType:", 0);
-block("redpacket", "BDUGWelfareRedPacketManager", "showBigRedPacketWithModel:showBlock:completion:", 0);
+addAlways("redpacket", "SSWelfareRedPacketPopupAdapter", "showBigRedPacketWithParams:model:flowContext:completion:", 0);
+addAlways("redpacket", "SSWelfareRedPacketPopupAdapter", "redPacketViewShow:showType:", 0);
+addAlways("redpacket", "BDUGWelfareRedPacketManager", "showBigRedPacketWithModel:showBlock:completion:", 0);
 
 // 8. 隐藏阅读器顶部得金币按钮
 try {
-  hook("SSReaderTopViewCoinBtnInsertObject", "getInsertViewSize", (self, orig) => {
-    if (pref("coin")) return [0, 0];
-    return orig();
-  });
+  if (cls("SSReaderTopViewCoinBtnInsertObject")) {
+    hook("SSReaderTopViewCoinBtnInsertObject", "getInsertViewSize", (self, orig) => {
+      if (pref("coin")) return [0, 0];
+      return orig();
+    });
+  }
 } catch (e) {}
 
 // 9. 短剧高清保持
-block("dramaHD", "FQVShortVideoSettingManager", "canUseHistoryResolution", 1);
-block("dramaHD", "FQVShortVideoSettingManager", "cleanExpiredResolutionRecords", 0);
-block("dramaHD", "FQVShortVideoSettingManager", "addSeriesIdToSetForResetResolution:", 0);
-block("dramaHD", "+FQVShortVideoABTestHelper", "enableResolutionGlobalHistory", 1);
+addAlways("dramaHD", "FQVShortVideoSettingManager", "canUseHistoryResolution", 1);
+addAlways("dramaHD", "FQVShortVideoSettingManager", "cleanExpiredResolutionRecords", 0);
+addAlways("dramaHD", "FQVShortVideoSettingManager", "addSeriesIdToSetForResetResolution:", 0);
+addAlways("dramaHD", "+FQVShortVideoABTestHelper", "enableResolutionGlobalHistory", 1);
 
 // 10. 隐藏书城发帖按钮
-block("postbtn", "+SSCommunityABTestHelper", "enableNewPostBookstoreEntranceV717", 0);
-block("postbtn", "SSBookStoreConfigAdapter", "solidifyBookstorePostEntrance", 0);
+addAlways("postbtn", "+SSCommunityABTestHelper", "enableNewPostBookstoreEntranceV717", 0);
+addAlways("postbtn", "SSBookStoreConfigAdapter", "solidifyBookstorePostEntrance", 0);
 try {
-  hook("SSBookStoreNestedTabView", "showPublishButtonViewIfNeeded", (self, orig) => {
-    if (pref("postbtn")) return;
-    orig();
-  });
-  hook("SSBookStoreNestedTabView", "showCommunityPublishView", (self, orig) => {
-    if (pref("postbtn")) return;
-    orig();
-  });
+  if (cls("SSBookStoreNestedTabView")) {
+    hook("SSBookStoreNestedTabView", "showPublishButtonViewIfNeeded", (self, orig) => {
+      if (pref("postbtn")) return;
+      orig();
+    });
+    hook("SSBookStoreNestedTabView", "showCommunityPublishView", (self, orig) => {
+      if (pref("postbtn")) return;
+      orig();
+    });
+  }
 } catch (e) {}
 
 function sweepPost() {
@@ -97,97 +119,200 @@ function sweepPost() {
     } catch (e) {}
   }
 }
-sweepPost();
-after(2, sweepPost);
 
-// 11. 增强版底栏探测：同时扫描 rootViewController 树 + 屏幕底部140pt所有视图
-function cname(o) {
-  try { return o ? String(o.class()) : "null"; } catch (e) { return "?"; }
-}
-function rectOf(v) {
+// 11. 隐藏底部「福利」与「短剧」Tab（自动重新均分剩余按钮，不留空白）+ 隐藏左下角“继续观看”短剧浮窗
+let cachedTabMeta = null;
+
+function findTabBarVC(vc, depth) {
+  if (!vc || depth > 5) return null;
   try {
-    const f = v.frame();
-    if (Array.isArray(f) && f.length === 4) return f.map(n => Math.round(n));
+    const cn = String(vc.class());
+    if (cn === "SSTabBarController" || cn.includes("TabBarController")) return vc;
+    const kids = vc.childViewControllers() || [];
+    for (let i = 0; i < kids.length; i++) {
+      const found = findTabBarVC(kids[i], depth + 1);
+      if (found) return found;
+    }
   } catch (e) {}
   return null;
 }
-function dumpVC(vc, depth) {
-  if (!vc || depth > 4) return;
-  const pad = "  ".repeat(depth);
-  let title = "";
-  try { const t = vc.title(); if (t) title = " title=" + String(t); } catch (e) {}
-  try {
-    const ti = vc.tabBarItem();
-    if (ti) {
-      const tt = ti.title();
-      if (tt) title += " tab=" + String(tt);
-    }
-  } catch (e) {}
-  log("[TabProbe] VC" + pad + cname(vc) + title);
-  try {
-    const kids = vc.childViewControllers() || [];
-    for (let i = 0; i < Math.min(kids.length, 10); i++) dumpVC(kids[i], depth + 1);
-  } catch (e) {}
-  try {
-    const pv = vc.presentedViewController();
-    if (pv) { log("[TabProbe] VC" + pad + "presented:"); dumpVC(pv, depth + 1); }
-  } catch (e) {}
-}
 
-function getLabelText(v) {
-  try { const t = v.text(); if (t) return String(t).trim(); } catch (e) {}
-  try { const t = v.currentTitle(); if (t) return String(t).trim(); } catch (e) {}
-  try { const t = v.accessibilityLabel(); if (t) return String(t).trim(); } catch (e) {}
-  return "";
-}
-
-function walkBottom(v, winH, absY, depth, out) {
-  if (!v || depth > 10 || out.length >= 60) return;
-  try { if (v.isHidden && v.isHidden()) return; } catch (e) {}
-  const f = rectOf(v);
-  if (!f) return;
-  const ny = absY + f[1];
-  const cn = cname(v);
-  const txt = getLabelText(v);
-  // 处于屏幕底部 140pt 区域内
-  if (ny >= winH - 140 && f[2] > 0 && f[3] > 0) {
-    out.push("d" + depth + " " + cn + "[" + f[0] + "," + ny + "," + f[2] + "," + f[3] + "]" + (txt ? "{" + txt.slice(0, 12) + "}" : ""));
-  }
+function loadTabMeta() {
+  if (cachedTabMeta && cachedTabMeta.length) return cachedTabMeta;
   try {
-    const subs = v.subviews() || [];
-    for (let i = 0; i < subs.length; i++) {
-      walkBottom(subs[i], winH, ny, depth + 1, out);
-    }
-  } catch (e) {}
-}
-
-function probeTabs(tag) {
-  if (!pref("tabProbe")) return;
-  try {
-    const W = device.width || 440;
-    const H = device.height || 956;
     const ws = views("UIWindow") || [];
-    log("[TabProbe:" + tag + "] screen=" + W + "x" + H + " windows=" + ws.length);
     for (let wi = 0; wi < ws.length; wi++) {
-      const w = ws[wi];
-      const wf = rectOf(w) || [0, 0, W, H];
-      log("[TabProbe:" + tag + "] Win#" + wi + " " + cname(w) + JSON.stringify(wf));
+      const rvc = ws[wi].rootViewController();
+      const tbc = findTabBarVC(rvc, 0);
+      if (!tbc) continue;
+      const kids = tbc.childViewControllers() || [];
+      if (!kids.length) continue;
+      const meta = [];
+      for (let i = 0; i < kids.length; i++) {
+        const c = kids[i];
+        let vcClass = "";
+        let title = "";
+        try { vcClass = String(c.class()); } catch (e) {}
+        try {
+          const ti = c.tabBarItem();
+          if (ti && ti.title()) title = String(ti.title());
+        } catch (e) {}
+        const isWelfare = title.includes("福利") || title.includes("赚钱") || vcClass.includes("Welfare");
+        const isDrama = title.includes("短剧") || title.includes("剧场") || vcClass.includes("VideoSeries") || vcClass.includes("ShortVideo");
+        meta.push({ idx: i, title, vcClass, isWelfare, isDrama });
+      }
+      cachedTabMeta = meta;
+      log("TabMeta:", meta.map(m => m.idx + ":" + (m.title || m.vcClass)).join(", "));
+      return cachedTabMeta;
+    }
+  } catch (e) {
+    log("loadTabMeta err:", String(e));
+  }
+  return null;
+}
+
+function collectTabButtons(root) {
+  const result = [];
+  let container = null;
+  function walk(v, d) {
+    if (!v || d > 3) return;
+    try {
+      const subs = v.subviews() || [];
+      for (let i = 0; i < subs.length; i++) {
+        const s = subs[i];
+        const cn = String(s.class());
+        if (cn === "SSTabBarTextButton" || cn.includes("TabBarTextButton")) {
+          result.push(s);
+          if (!container) container = v;
+        } else {
+          walk(s, d + 1);
+        }
+      }
+    } catch (e) {}
+  }
+  walk(root, 0);
+  return { buttons: result, container };
+}
+
+let inLayout = false;
+function relayoutTabBar(tb) {
+  if (!tb || inLayout) return;
+  inLayout = true;
+  try {
+    const meta = loadTabMeta();
+    const { buttons, container } = collectTabButtons(tb);
+    if (!buttons.length) return;
+
+    // 按 tag（1000..1004）排序，保持稳定索引映射
+    const items = buttons.map((btn, i) => {
+      let tag = 0;
+      try { tag = Number(btn.tag()) || 0; } catch (e) {}
+      let f = [0, 0, 85, 40];
       try {
-        const rvc = w.rootViewController();
-        if (rvc) dumpVC(rvc, 0);
+        const fr = btn.frame();
+        if (Array.isArray(fr) && fr.length === 4) f = fr;
       } catch (e) {}
-      const lines = [];
-      walkBottom(w, wf[3] || H, 0, 0, lines);
-      log("[TabProbe:" + tag + "] Win#" + wi + " bottomViews=" + lines.length);
-      for (let i = 0; i < lines.length; i++) {
-        log("[TabProbe:" + tag + "]  " + lines[i]);
+      return { btn, tag, fallbackIdx: i, frame: f };
+    });
+    const hasTags = items.every(it => it.tag >= 1000 && it.tag < 1020);
+    if (hasTags) {
+      items.sort((a, b) => a.tag - b.tag);
+    } else {
+      items.sort((a, b) => a.frame[0] - b.frame[0]);
+    }
+
+    const hideWelfare = !!pref("hideWelfare");
+    const hideDrama = !!pref("hideDrama");
+
+    const visible = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const idx = hasTags ? (it.tag - 1000) : i;
+      const m = (meta && meta[idx]) ? meta[idx] : null;
+      const shouldHide = !!(m && ((hideWelfare && m.isWelfare) || (hideDrama && m.isDrama)));
+      try {
+        it.btn.setHidden_(shouldHide ? 1 : 0);
+        it.btn.setUserInteractionEnabled_(shouldHide ? 0 : 1);
+      } catch (e) {}
+      if (!shouldHide) visible.push(it);
+    }
+
+    if (!visible.length) return;
+
+    let barW = device.width || 440;
+    try {
+      const cf = (container || tb).frame();
+      if (Array.isArray(cf) && cf[2] > 100) barW = cf[2];
+    } catch (e) {}
+
+    // 保留按钮原宽度，在均分槽位内水平居中，确保文字和角标像素级居中不偏移
+    const slotW = barW / visible.length;
+    for (let k = 0; k < visible.length; k++) {
+      const it = visible[k];
+      const f = it.frame;
+      const btnW = f[2] > 10 ? f[2] : 85;
+      const targetX = k * slotW + (slotW - btnW) / 2;
+      if (Math.abs(f[0] - targetX) > 0.5) {
+        try { it.btn.setFrame_([targetX, f[1], f[2], f[3]]); } catch (e) {}
       }
     }
   } catch (e) {
-    log("[TabProbe:" + tag + "] err:", String(e));
+    log("relayoutTabBar err:", String(e));
+  } finally {
+    inLayout = false;
   }
 }
 
-after(4, () => probeTabs("4s"));
-after(10, () => probeTabs("10s"));
-log("FanqiePure v1.6.1 ready");
+function sweepDramaFloat() {
+  const hide = !!pref("hideDrama");
+  try {
+    const vs = views("SSShortVideoPlayIndicatorView") || [];
+    for (const v of vs) {
+      try { v.setHidden_(hide ? 1 : 0); } catch (e) {}
+    }
+  } catch (e) {}
+}
+
+function applyAllTabBars() {
+  try {
+    const tbs = views("SSTabBar") || [];
+    for (let i = 0; i < tbs.length; i++) relayoutTabBar(tbs[i]);
+  } catch (e) {}
+  sweepDramaFloat();
+}
+
+try {
+  if (cls("SSTabBar")) {
+    hook("SSTabBar", "layoutSubviews", (self, orig) => {
+      orig();
+      relayoutTabBar(self);
+      after(0.05, () => relayoutTabBar(self));
+    });
+  }
+} catch (e) { log("SSTabBar hook err:", String(e)); }
+
+try {
+  if (cls("SSShortVideoPlayIndicatorView")) {
+    hook("SSShortVideoPlayIndicatorView", "didMoveToWindow", (self, orig) => {
+      orig();
+      if (pref("hideDrama")) {
+        try { self.setHidden_(1); } catch (e) {}
+      }
+    });
+  }
+} catch (e) {}
+
+syncSwitches();
+sweepPost();
+applyAllTabBars();
+after(0.5, applyAllTabBars);
+after(1.5, () => { sweepPost(); applyAllTabBars(); });
+after(3.5, applyAllTabBars);
+
+onPrefs(() => {
+  syncSwitches();
+  sweepPost();
+  applyAllTabBars();
+});
+
+log("FanqiePure v1.7 ready");
