@@ -1,0 +1,84 @@
+{
+ "id": "com.pure.fanqie",
+ "name": "番茄净化 Pure",
+ "version": "1.7.1",
+ "author": "ddq1999",
+ "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 极速隐藏底部福利与短剧并居中重排）",
+ "section": "Apps",
+ "app": "com.dragon.read",
+ "prefs": [
+  {
+   "default": true,
+   "key": "hideWelfare",
+   "kind": "switch",
+   "title": "隐藏底部「福利」板块"
+  },
+  {
+   "default": true,
+   "key": "hideDrama",
+   "kind": "switch",
+   "title": "隐藏底部「短剧」板块及浮窗"
+  },
+  {
+   "default": true,
+   "key": "splash",
+   "kind": "switch",
+   "title": "去开屏广告"
+  },
+  {
+   "default": true,
+   "key": "reader",
+   "kind": "switch",
+   "title": "去阅读页广告"
+  },
+  {
+   "default": true,
+   "key": "popup",
+   "kind": "switch",
+   "title": "去弹窗广告"
+  },
+  {
+   "default": true,
+   "key": "video",
+   "kind": "switch",
+   "title": "去视频贴片广告"
+  },
+  {
+   "default": true,
+   "key": "entrance",
+   "kind": "switch",
+   "title": "隐藏广告入口"
+  },
+  {
+   "default": true,
+   "key": "earn",
+   "kind": "switch",
+   "title": "隐藏赚钱悬浮挂件"
+  },
+  {
+   "default": true,
+   "key": "coin",
+   "kind": "switch",
+   "title": "隐藏得金币按钮"
+  },
+  {
+   "default": true,
+   "key": "redpacket",
+   "kind": "switch",
+   "title": "屏蔽短剧红包弹窗"
+  },
+  {
+   "default": true,
+   "key": "postbtn",
+   "kind": "switch",
+   "title": "隐藏发帖按钮"
+  },
+  {
+   "default": true,
+   "key": "dramaHD",
+   "kind": "switch",
+   "title": "短剧高清保持"
+  }
+ ],
+ "script": "// 番茄净化 Pure v1.7.1\n// 适配番茄小说 7.5.1：完整去广告/去挂件/去发帖 + 隐藏底部福利与短剧居中重排（提速版，挂载即生效）\nlog(\"FanqiePure v1.7.1 start\");\n\nconst switches = {};\nfunction addAlways(key, clsName, sel, val) {\n  try {\n    const plain = clsName.startsWith(\"+\") ? clsName.slice(1) : clsName;\n    if (!cls(plain)) return;\n    const turn = always(clsName, sel, val);\n    if (typeof turn === \"function\") {\n      if (!switches[key]) switches[key] = [];\n      switches[key].push(turn);\n    }\n  } catch (e) {\n    log(\"always err\", clsName, sel, String(e));\n  }\n}\n\nfunction syncSwitches() {\n  for (const key in switches) {\n    const on = !!pref(key);\n    for (const turn of switches[key]) {\n      try { turn(on); } catch (e) {}\n    }\n  }\n}\n\n// 1. 去开屏广告\naddAlways(\"splash\", \"BDASplashBaseView\", \"show\", 0);\ntry {\n  if (cls(\"BDASplashControllerView\")) {\n    hook(\"BDASplashControllerView\", \"splashViewReadyToShow\", (self, orig) => {\n      if (!pref(\"splash\")) return orig();\n      try { self.splashViewShowFinishedAnimation_(self.splashView()); } catch (e) {}\n    });\n  }\n} catch (e) {}\n\n// 2. 去阅读页广告\naddAlways(\"reader\", \"BDReaderViewController\", \"tryGetInsertedVC:fromPageContext:toPageContext:\", 0);\n\n// 3. 去弹窗广告\naddAlways(\"popup\", \"SSAdReaderAlertManager\", \"isAdFreeByVip\", 1);\naddAlways(\"popup\", \"SSAdReaderAlertManager\", \"shouldShowWithCurPageContext:targetPageContext:\", 0);\n\n// 4. 去视频贴片广告\naddAlways(\"video\", \"SSAdVideoPatchAdapterImpl\", \"isAdFreeByVip\", 1);\naddAlways(\"video\", \"SSAdVideoPatchAdapterImpl\", \"showVideoPatchAdViewIfNeed\", 0);\n\n// 5. 隐藏阅读器广告入口\nfor (const cn of [\"SSAdReaderCommonEntranceView\", \"SSAdReaderCommonNewEntranceView\"]) {\n  try {\n    if (cls(cn)) {\n      hook(cn, \"didMoveToWindow\", (self, orig) => {\n        orig();\n        if (pref(\"entrance\")) {\n          try { self.setHidden_(1); } catch (e) {}\n        }\n      });\n    }\n  } catch (e) {}\n}\n\n// 6. 隐藏赚钱悬浮挂件\naddAlways(\"earn\", \"SSWelfareGoldCoinPendantView\", \"showInView:topMargin:bottomMargin:horizontalMargin:originCenter:\", 0);\naddAlways(\"earn\", \"SSWelfareCircleGoldCoinBoxView\", \"showInView:\", 0);\naddAlways(\"earn\", \"SSWelfareGlobalPendantManager\", \"tryShowPendant\", 0);\naddAlways(\"earn\", \"SSWelfareGlobalPendantManager\", \"addHoverView\", 0);\naddAlways(\"earn\", \"SSWelfareGlobalPendantManager\", \"triggerKmpPendantIfNeededWithAttachView:\", 0);\naddAlways(\"earn\", \"SSWelfareShortVideoPendantManager\", \"tryShowPendant\", 0);\naddAlways(\"earn\", \"SSWelfareShortVideoPendantManager\", \"addHoverView\", 0);\n\n// 7. 屏蔽短剧红包弹窗\naddAlways(\"redpacket\", \"SSWelfareRedPacketPopupAdapter\", \"showBigRedPacketWithParams:model:flowContext:completion:\", 0);\naddAlways(\"redpacket\", \"SSWelfareRedPacketPopupAdapter\", \"redPacketViewShow:showType:\", 0);\naddAlways(\"redpacket\", \"BDUGWelfareRedPacketManager\", \"showBigRedPacketWithModel:showBlock:completion:\", 0);\n\n// 8. 隐藏阅读器顶部得金币按钮\ntry {\n  if (cls(\"SSReaderTopViewCoinBtnInsertObject\")) {\n    hook(\"SSReaderTopViewCoinBtnInsertObject\", \"getInsertViewSize\", (self, orig) => {\n      if (pref(\"coin\")) return [0, 0];\n      return orig();\n    });\n  }\n} catch (e) {}\n\n// 9. 短剧高清保持\naddAlways(\"dramaHD\", \"FQVShortVideoSettingManager\", \"canUseHistoryResolution\", 1);\naddAlways(\"dramaHD\", \"FQVShortVideoSettingManager\", \"cleanExpiredResolutionRecords\", 0);\naddAlways(\"dramaHD\", \"FQVShortVideoSettingManager\", \"addSeriesIdToSetForResetResolution:\", 0);\naddAlways(\"dramaHD\", \"+FQVShortVideoABTestHelper\", \"enableResolutionGlobalHistory\", 1);\n\n// 10. 隐藏书城发帖按钮\naddAlways(\"postbtn\", \"+SSCommunityABTestHelper\", \"enableNewPostBookstoreEntranceV717\", 0);\naddAlways(\"postbtn\", \"SSBookStoreConfigAdapter\", \"solidifyBookstorePostEntrance\", 0);\ntry {\n  if (cls(\"SSBookStoreNestedTabView\")) {\n    hook(\"SSBookStoreNestedTabView\", \"showPublishButtonViewIfNeeded\", (self, orig) => {\n      if (pref(\"postbtn\")) return;\n      orig();\n    });\n    hook(\"SSBookStoreNestedTabView\", \"showCommunityPublishView\", (self, orig) => {\n      if (pref(\"postbtn\")) return;\n      orig();\n    });\n  }\n} catch (e) {}\n\nfunction sweepPost() {\n  if (!pref(\"postbtn\")) return;\n  for (const cn of [\"SSCommunityPublishButton\", \"SSCTCommunityPublishButton\", \"SSCommunityPublishGuideView\"]) {\n    try {\n      const vs = views(cn) || [];\n      for (const v of vs) {\n        try { v.setHidden_(1); v.removeFromSuperview(); } catch (e) {}\n      }\n    } catch (e) {}\n  }\n}\n\n// 11. 隐藏底部「福利」与「短剧」Tab（自动重新均分剩余按钮，不留空白）+ 隐藏左下角“继续观看”短剧浮窗\nlet cachedTabMeta = null;\n\nfunction findTabBarVC(vc, depth) {\n  if (!vc || depth > 5) return null;\n  try {\n    const cn = String(vc.class());\n    if (cn === \"SSTabBarController\" || cn.includes(\"TabBarController\")) return vc;\n    const kids = vc.childViewControllers() || [];\n    for (let i = 0; i < kids.length; i++) {\n      const found = findTabBarVC(kids[i], depth + 1);\n      if (found) return found;\n    }\n  } catch (e) {}\n  return null;\n}\n\nfunction loadTabMeta() {\n  if (cachedTabMeta && cachedTabMeta.length) return cachedTabMeta;\n  try {\n    const ws = views(\"UIWindow\") || [];\n    for (let wi = 0; wi < ws.length; wi++) {\n      const rvc = ws[wi].rootViewController();\n      const tbc = findTabBarVC(rvc, 0);\n      if (!tbc) continue;\n      const kids = tbc.childViewControllers() || [];\n      if (!kids.length) continue;\n      const meta = [];\n      for (let i = 0; i < kids.length; i++) {\n        const c = kids[i];\n        let vcClass = \"\";\n        let title = \"\";\n        try { vcClass = String(c.class()); } catch (e) {}\n        try {\n          const ti = c.tabBarItem();\n          if (ti && ti.title()) title = String(ti.title());\n        } catch (e) {}\n        const isWelfare = title.includes(\"福利\") || title.includes(\"赚钱\") || vcClass.includes(\"Welfare\");\n        const isDrama = title.includes(\"短剧\") || title.includes(\"剧场\") || vcClass.includes(\"VideoSeries\") || vcClass.includes(\"ShortVideo\");\n        meta.push({ idx: i, title, vcClass, isWelfare, isDrama });\n      }\n      cachedTabMeta = meta;\n      log(\"TabMeta:\", meta.map(m => m.idx + \":\" + (m.title || m.vcClass)).join(\", \"));\n      return cachedTabMeta;\n    }\n  } catch (e) {}\n  return null;\n}\n\nfunction collectTabButtons(root) {\n  const result = [];\n  let container = null;\n  function walk(v, d) {\n    if (!v || d > 3) return;\n    try {\n      const subs = v.subviews() || [];\n      for (let i = 0; i < subs.length; i++) {\n        const s = subs[i];\n        const cn = String(s.class());\n        if (cn === \"SSTabBarTextButton\" || cn.includes(\"TabBarTextButton\")) {\n          result.push(s);\n          if (!container) container = v;\n        } else {\n          walk(s, d + 1);\n        }\n      }\n    } catch (e) {}\n  }\n  walk(root, 0);\n  return { buttons: result, container };\n}\n\nlet inLayout = false;\nfunction relayoutTabBar(tb) {\n  if (!tb || inLayout) return;\n  inLayout = true;\n  try {\n    const meta = loadTabMeta();\n    const { buttons, container } = collectTabButtons(tb);\n    if (!buttons.length) return;\n\n    const items = buttons.map((btn, i) => {\n      let tag = 0;\n      try { tag = Number(btn.tag()) || 0; } catch (e) {}\n      let f = [0, 0, 85, 40];\n      try {\n        const fr = btn.frame();\n        if (Array.isArray(fr) && fr.length === 4) f = fr;\n      } catch (e) {}\n      return { btn, tag, fallbackIdx: i, frame: f };\n    });\n    const hasTags = items.every(it => it.tag >= 1000 && it.tag < 1020);\n    if (hasTags) {\n      items.sort((a, b) => a.tag - b.tag);\n    } else {\n      items.sort((a, b) => a.frame[0] - b.frame[0]);\n    }\n\n    const hideWelfare = !!pref(\"hideWelfare\");\n    const hideDrama = !!pref(\"hideDrama\");\n\n    const visible = [];\n    for (let i = 0; i < items.length; i++) {\n      const it = items[i];\n      const idx = hasTags ? (it.tag - 1000) : i;\n      const m = (meta && meta[idx]) ? meta[idx] : null;\n      const shouldHide = !!(m && ((hideWelfare && m.isWelfare) || (hideDrama && m.isDrama)));\n      try {\n        it.btn.setHidden_(shouldHide ? 1 : 0);\n        it.btn.setUserInteractionEnabled_(shouldHide ? 0 : 1);\n      } catch (e) {}\n      if (!shouldHide) visible.push(it);\n    }\n\n    if (!visible.length) return;\n\n    let barW = device.width || 440;\n    try {\n      const cf = (container || tb).frame();\n      if (Array.isArray(cf) && cf[2] > 100) barW = cf[2];\n    } catch (e) {}\n\n    const slotW = barW / visible.length;\n    for (let k = 0; k < visible.length; k++) {\n      const it = visible[k];\n      const f = it.frame;\n      const btnW = f[2] > 10 ? f[2] : 85;\n      const targetX = k * slotW + (slotW - btnW) / 2;\n      if (Math.abs(f[0] - targetX) > 0.5) {\n        try { it.btn.setFrame_([targetX, f[1], f[2], f[3]]); } catch (e) {}\n      }\n    }\n  } catch (e) {\n    log(\"relayoutTabBar err:\", String(e));\n  } finally {\n    inLayout = false;\n  }\n}\n\nfunction sweepDramaFloat() {\n  const hide = !!pref(\"hideDrama\");\n  try {\n    const vs = views(\"SSShortVideoPlayIndicatorView\") || [];\n    for (const v of vs) {\n      try { v.setHidden_(hide ? 1 : 0); } catch (e) {}\n    }\n  } catch (e) {}\n}\n\nfunction applyAllTabBars() {\n  try {\n    const tbs = views(\"SSTabBar\") || [];\n    for (let i = 0; i < tbs.length; i++) relayoutTabBar(tbs[i]);\n  } catch (e) {}\n  sweepDramaFloat();\n}\n\n// 提速：Hook SSTabBar 挂载与布局 + SSTabBarTextButton 加入父视图时立即触发，不再苦等定时扫描\ntry {\n  if (cls(\"SSTabBar\")) {\n    hook(\"SSTabBar\", \"didMoveToWindow\", (self, orig) => {\n      orig();\n      relayoutTabBar(self);\n      after(0.02, () => relayoutTabBar(self));\n    });\n    hook(\"SSTabBar\", \"layoutSubviews\", (self, orig) => {\n      orig();\n      relayoutTabBar(self);\n      after(0.02, () => relayoutTabBar(self));\n    });\n  }\n} catch (e) { log(\"SSTabBar hook err:\", String(e)); }\n\nlet pendingBtnRelayout = false;\ntry {\n  if (cls(\"SSTabBarTextButton\")) {\n    hook(\"SSTabBarTextButton\", \"didMoveToSuperview\", (self, orig) => {\n      orig();\n      if (!pendingBtnRelayout) {\n        pendingBtnRelayout = true;\n        after(0.02, () => {\n          pendingBtnRelayout = false;\n          applyAllTabBars();\n        });\n      }\n    });\n  }\n} catch (e) {}\n\ntry {\n  if (cls(\"SSShortVideoPlayIndicatorView\")) {\n    hook(\"SSShortVideoPlayIndicatorView\", \"didMoveToWindow\", (self, orig) => {\n      orig();\n      if (pref(\"hideDrama\")) {\n        try { self.setHidden_(1); } catch (e) {}\n      }\n    });\n  }\n} catch (e) {}\n\nsyncSwitches();\nsweepPost();\napplyAllTabBars();\nafter(0.1, applyAllTabBars);\nafter(0.3, () => { sweepPost(); applyAllTabBars(); });\nafter(0.8, applyAllTabBars);\nafter(2.0, () => { sweepPost(); applyAllTabBars(); });\n\nonPrefs(() => {\n  syncSwitches();\n  sweepPost();\n  applyAllTabBars();\n});\n\nlog(\"FanqiePure v1.7.1 ready\");\n"
+}
