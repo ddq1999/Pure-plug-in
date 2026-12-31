@@ -1,9 +1,9 @@
 {
   "id": "com.pure.fanqie",
   "name": "番茄净化 Pure",
-  "version": "1.6",
+  "version": "1.6.1",
   "author": "ddq1999",
-  "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 底栏结构探测）",
+  "description": "番茄小说 7.5.1 明文净化版（修复Hook报错 + 增强底栏探测）",
   "section": "Apps",
   "app": "com.dragon.read",
   "prefs": [
