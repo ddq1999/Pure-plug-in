@@ -1,0 +1,77 @@
+{
+  "id": "com.pure.fanqie",
+  "name": "番茄净化 Pure",
+  "version": "1.6",
+  "author": "ddq1999",
+  "description": "番茄小说 7.5.1 明文净化版（去广告/挂件/发帖 + 底栏结构探测）",
+  "section": "Apps",
+  "app": "com.dragon.read",
+  "prefs": [
+    {
+      "default": true,
+      "key": "splash",
+      "kind": "switch",
+      "title": "去开屏广告"
+    },
+    {
+      "default": true,
+      "key": "reader",
+      "kind": "switch",
+      "title": "去阅读页广告"
+    },
+    {
+      "default": true,
+      "key": "popup",
+      "kind": "switch",
+      "title": "去弹窗广告"
+    },
+    {
+      "default": true,
+      "key": "video",
+      "kind": "switch",
+      "title": "去视频贴片广告"
+    },
+    {
+      "default": true,
+      "key": "entrance",
+      "kind": "switch",
+      "title": "隐藏广告入口"
+    },
+    {
+      "default": true,
+      "key": "earn",
+      "kind": "switch",
+      "title": "隐藏赚钱悬浮挂件"
+    },
+    {
+      "default": true,
+      "key": "coin",
+      "kind": "switch",
+      "title": "隐藏得金币按钮"
+    },
+    {
+      "default": true,
+      "key": "redpacket",
+      "kind": "switch",
+      "title": "屏蔽短剧红包弹窗"
+    },
+    {
+      "default": true,
+      "key": "postbtn",
+      "kind": "switch",
+      "title": "隐藏发帖按钮"
+    },
+    {
+      "default": true,
+      "key": "dramaHD",
+      "kind": "switch",
+      "title": "短剧高清保持"
+    },
+    {
+      "default": true,
+      "key": "tabProbe",
+      "kind": "switch",
+      "title": "底栏结构探测日志(调试用)"
+    }
+  ]
+}
